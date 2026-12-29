@@ -66,7 +66,7 @@ fn same_on_threads(data: &[u8], chunk: usize) {
     }
 }
 
-/// 256 cases unless PROPTEST_CASES says otherwise (e.g. 20000 for a long
+/// 256 cases unless `PROPTEST_CASES` says otherwise (e.g. 20000 for a long
 /// local run in release with overflow checks).
 fn config() -> ProptestConfig {
     let cases = std::env::var("PROPTEST_CASES")
@@ -187,7 +187,7 @@ fn recovers_after_garbage() {
     let mut n = 0;
     match dec.decode(s) {
         Ok(f) => n += f.len(),
-        Err(_) => n += dec.decode(&[]).map(|f| f.len()).unwrap_or(0),
+        Err(_) => n += dec.decode(&[]).map_or(0, |f| f.len()),
     }
     n += dec.flush().unwrap().len();
     assert_eq!(n, 6);
@@ -339,5 +339,5 @@ fn slices_out_of_order_decode_the_same_on_threads() {
     };
     let (ordered, one) = (all(outcomes(&s, s.len(), 1)), all(one));
     assert_eq!(ordered.len(), 5);
-    assert!(ordered == one);
+    assert_eq!(ordered, one);
 }

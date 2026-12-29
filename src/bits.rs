@@ -129,7 +129,7 @@ impl BitWriter {
     /// Byte-aligns and then appends everything `other` holds, its last
     /// partial byte included: afterwards this writer is exactly as if
     /// `other`'s bits had been written to it directly after the alignment.
-    pub(crate) fn append(&mut self, other: BitWriter) {
+    pub(crate) fn append(&mut self, other: &BitWriter) {
         self.align();
         self.out.extend_from_slice(&other.out);
         self.acc = other.acc;

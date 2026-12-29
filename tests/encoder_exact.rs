@@ -99,7 +99,7 @@ fn the_stream_is_as_recorded_on_any_thread_count() {
     for (name, cfg, n) in configs() {
         let src = source(&cfg, n);
         for threads in [1, 3, 8] {
-            let h = fnv(&encode(with_threads(cfg.clone(), threads), &src));
+            let h = fnv(&encode(with_threads(&cfg, threads), &src));
             if print {
                 println!("    (\"{name}\", {h:#018x}),");
                 break;
@@ -113,8 +113,11 @@ fn the_stream_is_as_recorded_on_any_thread_count() {
     }
 }
 
-fn with_threads(cfg: EncoderConfig, threads: usize) -> EncoderConfig {
-    EncoderConfig { threads, ..cfg }
+fn with_threads(cfg: &EncoderConfig, threads: usize) -> EncoderConfig {
+    EncoderConfig {
+        threads,
+        ..cfg.clone()
+    }
 }
 
 #[test]

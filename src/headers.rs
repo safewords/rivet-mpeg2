@@ -16,14 +16,14 @@ pub(crate) const EXTENSION: u8 = 0xb5;
 pub(crate) const SEQUENCE_END: u8 = 0xb7;
 pub(crate) const GROUP_START: u8 = 0xb8;
 
-/// extension_start_code_identifier values (Table 6-2).
+/// `extension_start_code_identifier` values (Table 6-2).
 pub(crate) const EXT_SEQUENCE: u32 = 1;
 pub(crate) const EXT_SEQUENCE_DISPLAY: u32 = 2;
 pub(crate) const EXT_QUANT_MATRIX: u32 = 3;
 pub(crate) const EXT_SEQUENCE_SCALABLE: u32 = 5;
 pub(crate) const EXT_PICTURE_CODING: u32 = 8;
 
-/// picture_structure values (1 is the top field).
+/// `picture_structure` values (1 is the top field).
 pub(crate) const BOTTOM_FIELD: u8 = 2;
 pub(crate) const FRAME_PICTURE: u8 = 3;
 
@@ -47,15 +47,14 @@ fn write_matrix(w: &mut BitWriter, m: &[u8; 64]) {
     }
 }
 
-fn marker(r: &mut BitReader, what: &str) -> Result<()> {
+/// Reads a marker bit.
+fn marker(r: &mut BitReader) {
     // Some encoders write a zero marker bit; a strict decoder gains nothing
     // by refusing their streams. Read it and carry on.
-    let _ = what;
     r.skip(1);
-    Ok(())
 }
 
-/// sequence_header() (6.2.2.1).
+/// `sequence_header()` (6.2.2.1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SequenceHeader {
     pub horizontal_size_value: u32,
@@ -76,7 +75,7 @@ impl SequenceHeader {
         let aspect_ratio_information = r.read(4) as u8;
         let frame_rate_code = r.read(4) as u8;
         let bit_rate_value = r.read(18);
-        marker(r, "sequence header")?;
+        marker(r);
         let vbv_buffer_size_value = r.read(10);
         let constrained_parameters_flag = r.read_bit();
         let intra_quantiser_matrix = if r.read_bit() {
@@ -126,7 +125,7 @@ impl SequenceHeader {
     }
 }
 
-/// sequence_extension() (6.2.2.3).
+/// `sequence_extension()` (6.2.2.3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SequenceExtension {
     pub profile_and_level_indication: u8,
@@ -142,7 +141,7 @@ pub(crate) struct SequenceExtension {
 }
 
 impl SequenceExtension {
-    /// Parses the body after extension_start_code_identifier.
+    /// Parses the body after `extension_start_code_identifier`.
     pub(crate) fn parse(r: &mut BitReader) -> Result<Self> {
         let profile_and_level_indication = r.read(8) as u8;
         let progressive_sequence = r.read_bit();
@@ -150,7 +149,7 @@ impl SequenceExtension {
         let horizontal_size_extension = r.read(2);
         let vertical_size_extension = r.read(2);
         let bit_rate_extension = r.read(12);
-        marker(r, "sequence extension")?;
+        marker(r);
         let vbv_buffer_size_extension = r.read(8);
         let low_delay = r.read_bit();
         let frame_rate_extension_n = r.read(2) as u8;
@@ -189,7 +188,7 @@ impl SequenceExtension {
     }
 }
 
-/// sequence_display_extension() (6.2.2.4).
+/// `sequence_display_extension()` (6.2.2.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct SequenceDisplayExtension {
     pub video_format: u8,
@@ -207,7 +206,7 @@ impl SequenceDisplayExtension {
             None
         };
         let display_horizontal_size = r.read(14);
-        marker(r, "sequence display extension")?;
+        marker(r);
         let display_vertical_size = r.read(14);
         if r.overrun() {
             return Err(invalid("sequence display extension cut short"));
@@ -221,7 +220,7 @@ impl SequenceDisplayExtension {
     }
 }
 
-/// group_of_pictures_header() (6.2.2.6).
+/// `group_of_pictures_header()` (6.2.2.6).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct GopHeader {
     pub time_code: u32,
@@ -244,7 +243,7 @@ impl GopHeader {
         })
     }
 
-    pub(crate) fn write(&self, w: &mut BitWriter) {
+    pub(crate) fn write(self, w: &mut BitWriter) {
         w.start_code(GROUP_START);
         w.put(25, self.time_code);
         w.put_bit(self.closed_gop);
@@ -252,7 +251,7 @@ impl GopHeader {
     }
 }
 
-/// picture_header() (6.2.3).
+/// `picture_header()` (6.2.3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct PictureHeader {
     pub temporal_reference: u16,
@@ -316,8 +315,12 @@ impl PictureHeader {
     }
 }
 
-/// picture_coding_extension() (6.2.3.1).
+/// `picture_coding_extension()` (6.2.3.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each bool is a one-bit field of the extension (6.2.3.1)"
+)]
 pub(crate) struct PictureCodingExtension {
     /// `f_code[s][t]`: s 0 forward / 1 backward, t 0 horizontal / 1 vertical.
     pub f_code: [[u8; 2]; 2],
@@ -408,7 +411,7 @@ impl PictureCodingExtension {
     }
 }
 
-/// quant_matrix_extension() (6.2.3.2).
+/// `quant_matrix_extension()` (6.2.3.2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct QuantMatrixExtension {
     pub intra: Option<[u8; 64]>,

@@ -16,6 +16,10 @@ use crate::vlc::{self, DCT_EOB, DCT_ESCAPE, Decoders, MB_ESCAPE, MB_STUFFING};
 
 /// Everything a slice needs to know about its picture.
 #[derive(Clone, Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each bool is a header flag or one fact about the picture, independent of the others"
+)]
 pub(crate) struct Params {
     pub mpeg1: bool,
     pub chroma: ChromaFormat,
@@ -24,13 +28,13 @@ pub(crate) struct Params {
     pub mb_width: usize,
     pub mb_height: usize,
     pub vertical_size: u32,
-    /// picture_coding_type: 1 I, 2 P, 3 B, 4 D (ISO/IEC 11172-2).
+    /// `picture_coding_type`: 1 I, 2 P, 3 B, 4 D (ISO/IEC 11172-2).
     pub picture_type: u8,
     pub picture_structure: u8,
     pub second_field: bool,
     pub top_field_first: bool,
     pub f_code: [[u8; 2]; 2],
-    /// ISO/IEC 11172-2 full_pel_forward_vector / full_pel_backward_vector.
+    /// ISO/IEC 11172-2 `full_pel_forward_vector` / `full_pel_backward_vector`.
     pub full_pel: [bool; 2],
     pub intra_dc_precision: u8,
     pub frame_pred_frame_dct: bool,
@@ -81,6 +85,10 @@ enum Kind {
 impl Kind {
     /// `(motion_vector_count, mv_format == field, dmv)`.
     fn shape(self) -> (usize, bool, bool) {
+        #[allow(
+            clippy::match_same_arms,
+            reason = "one row per motion type, as in Tables 6-17 and 6-18"
+        )]
         match self {
             Kind::Frame => (1, false, false),
             Kind::FieldInFrame => (2, true, false),
@@ -441,7 +449,7 @@ fn macroblock(
 }
 
 /// A macroblock of an ISO/IEC 11172-2 D-picture: intra, each block only its
-/// DC coefficient (no end of block), then end_of_macroblock, a `1`.
+/// DC coefficient (no end of block), then `end_of_macroblock`, a `1`.
 fn d_macroblock(
     st: &mut State,
     r: &mut BitReader,
@@ -483,7 +491,7 @@ fn d_macroblock(
     Ok(())
 }
 
-/// motion_vectors(s) (6.2.5.2) and the reconstruction of 7.6.3.
+/// `motion_vectors(s)` (6.2.5.2) and the reconstruction of 7.6.3.
 fn motion_vectors(st: &mut State, r: &mut BitReader, m: &mut Motion, s: usize) -> Result<()> {
     // Concealment vectors of an intra macroblock: frame-based in a frame
     // picture, field-based in a field picture (Tables 7-9, 7-10, note a).

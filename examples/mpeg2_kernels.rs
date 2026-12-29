@@ -265,18 +265,25 @@ fn main() {
         "\n{:<28} {:>10} {}",
         "kernel",
         "original",
-        rungs.iter().map(|r| format!("{r:>10}")).collect::<String>()
+        rungs
+            .iter()
+            .map(|r| format!("{r:>10}"))
+            .collect::<Vec<_>>()
+            .concat()
     );
     let row = |name: &str, orig: f64, per: Vec<f64>| {
         println!(
             "{name:<28} {orig:>10.1} {}",
-            per.iter().map(|v| format!("{v:>10.1}")).collect::<String>()
+            per.iter()
+                .map(|v| format!("{v:>10.1}"))
+                .collect::<Vec<_>>()
+                .concat()
         );
     };
 
     for (label, set) in [("idct 8x8 sparse", &sparse), ("idct 8x8 dense", &dense)] {
         let orig = time(n, || {
-            for b in set.iter() {
+            for b in set {
                 let mut b = *b;
                 idct_original(&mut b);
                 black_box(&b);

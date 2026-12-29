@@ -243,7 +243,7 @@ mod tests {
                 idct_on(d, &mut got);
                 assert_eq!(got, want, "{}: idct of {b:?}", d.name);
                 let mut s = [0i32; 64];
-                for v in s.iter_mut() {
+                for v in &mut s {
                     *v = rng.next(255, 255) as i32;
                 }
                 let mut f = [0; 64];
@@ -319,7 +319,7 @@ mod tests {
         out
     }
 
-    /// Annex A's round(): to nearest, half away from zero.
+    /// Annex A's `round()`: to nearest, half away from zero.
     fn round_away(x: f64) -> i64 {
         x.round() as i64
     }
@@ -366,7 +366,7 @@ mod tests {
         let mut peak = 0i64;
         for _ in 0..BLOCKS {
             let mut samples = [0.0f64; 64];
-            for s in samples.iter_mut() {
+            for s in &mut samples {
                 *s = (rng.next(l, h) * sign) as f64;
             }
             let coeffs = reference_fdct(&samples);
@@ -468,7 +468,7 @@ mod tests {
         let mut worst = 0;
         while checked < 5_000 {
             let mut s = [0.0f64; 64];
-            for v in s.iter_mut() {
+            for v in &mut s {
                 *v = rng.next(384, 383) as f64;
             }
             let c = reference_fdct(&s);

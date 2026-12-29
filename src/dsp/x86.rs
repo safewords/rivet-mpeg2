@@ -12,6 +12,10 @@
 #![allow(clippy::needless_range_loop)]
 
 use super::{Blk, Dsp, McSrc, check_block8, live_extent};
+#[allow(
+    clippy::wildcard_imports,
+    reason = "the intrinsics carry the instruction set's own names; a list would repeat every one the kernels use"
+)]
 use std::arch::x86_64::*;
 
 static SSE2: Dsp = Dsp {
@@ -418,7 +422,7 @@ fn mc_sse2_impl(s: &McSrc, dst: &mut [u8], off: usize, stride: usize, avg: bool)
             }
         };
     }
-    go!(8, 16)
+    go!(8, 16);
 }
 
 /// Loads `W` (8 or 16) bytes at `p`.
@@ -570,7 +574,7 @@ fn put_block_sse2_impl(dst: &mut [u8], off: usize, stride: usize, res: &[i32; 64
             _mm_storel_epi64(
                 dst.as_mut_ptr().add(off + y * stride).cast(),
                 _mm_packus_epi16(r, z),
-            )
+            );
         };
     }
 }

@@ -6,7 +6,7 @@ mod common;
 use common::*;
 use mpeg2::{EncoderConfig, PictureType, RateControl};
 
-fn check(cfg: EncoderConfig, n: u32, min_psnr: f64) -> (f64, usize) {
+fn check(cfg: &EncoderConfig, n: u32, min_psnr: f64) -> (f64, usize) {
     let (w, h) = (cfg.width, cfg.height);
     let src: Vec<_> = (0..n).map(|t| synthetic(w, h, t)).collect();
     let stream = encode(cfg.clone(), &src);
@@ -48,7 +48,7 @@ fn intra_only() {
         b_frames: 0,
         ..EncoderConfig::new(64, 48)
     };
-    check(cfg, 4, 36.0);
+    check(&cfg, 4, 36.0);
 }
 
 #[test]
@@ -57,7 +57,7 @@ fn i_and_p() {
         b_frames: 0,
         ..EncoderConfig::new(96, 64)
     };
-    check(cfg, 10, 36.0);
+    check(&cfg, 10, 36.0);
 }
 
 #[test]
@@ -91,7 +91,7 @@ fn i_p_and_b_in_display_order() {
             PictureType::I
         ]
     );
-    check(cfg, 14, 36.0);
+    check(&cfg, 14, 36.0);
 }
 
 #[test]
@@ -111,7 +111,7 @@ fn coding_tools() {
             b_frames: 1,
             ..EncoderConfig::new(48, 32)
         };
-        check(cfg, 7, 34.0);
+        check(&cfg, 7, 34.0);
     }
 }
 
@@ -121,7 +121,7 @@ fn odd_sizes_are_cropped() {
         b_frames: 1,
         ..EncoderConfig::new(37, 21)
     };
-    check(cfg, 5, 34.0);
+    check(&cfg, 5, 34.0);
 }
 
 #[test]
@@ -132,7 +132,7 @@ fn quantiser_trades_size_for_quality() {
             rate_control: RateControl::ConstantQuantiser(q),
             ..EncoderConfig::new(64, 64)
         };
-        let r = check(cfg, 6, 24.0);
+        let r = check(&cfg, 6, 24.0);
         assert!(r.0 < last.0, "PSNR falls as q rises");
         if last.1 != 0 {
             assert!(r.1 < last.1, "size falls as q rises");
@@ -149,7 +149,7 @@ fn rate_control_tracks_the_target() {
             rate_control: RateControl::Bitrate(target),
             ..EncoderConfig::new(w, h)
         };
-        let (_, bytes) = check(cfg, n, 22.0);
+        let (_, bytes) = check(&cfg, n, 22.0);
         let rate = bytes as f64 * 8.0 * 25.0 / f64::from(n);
         eprintln!("target {target} b/s: got {rate:.0} b/s");
         assert!(

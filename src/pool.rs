@@ -90,6 +90,18 @@ impl Pool {
     /// most all of them), returning when all have finished. A panic in any
     /// of them is re-raised here, after all have finished.
     pub(crate) fn run(&self, helpers: usize, f: &(dyn Fn() + Sync)) {
+        /// Waits, when dropped, for the workers taking part to finish.
+        struct Wait<'a>(&'a Shared);
+        impl Drop for Wait<'_> {
+            fn drop(&mut self) {
+                let mut st = self.0.lock();
+                while st.busy > 0 {
+                    st = self.0.done.wait(st).unwrap_or_else(|e| e.into_inner());
+                }
+                st.job = None;
+            }
+        }
+
         let helpers = helpers.min(self.workers.len());
         if helpers == 0 {
             f();
@@ -100,6 +112,10 @@ impl Pool {
         // function does not return — nor unwind: the guard below waits in
         // its drop — before every worker taking part has reported it. So `f`
         // outlives every use.
+        #[allow(
+            clippy::transmute_ptr_to_ptr,
+            reason = "a cast cannot lengthen the lifetime inside a trait object"
+        )]
         let job = Job(unsafe {
             std::mem::transmute::<*const (dyn Fn() + Sync + '_), *const (dyn Fn() + Sync)>(f)
         });
@@ -113,16 +129,6 @@ impl Pool {
         }
         self.shared.work.notify_all();
 
-        struct Wait<'a>(&'a Shared);
-        impl Drop for Wait<'_> {
-            fn drop(&mut self) {
-                let mut st = self.0.lock();
-                while st.busy > 0 {
-                    st = self.0.done.wait(st).unwrap_or_else(|e| e.into_inner());
-                }
-                st.job = None;
-            }
-        }
         let wait = Wait(&self.shared);
         f();
         drop(wait);
@@ -228,10 +234,8 @@ mod tests {
         let first = AtomicUsize::new(0);
         let r = catch_unwind(AssertUnwindSafe(|| {
             pool.run(3, &|| {
-                if first.fetch_add(1, Ordering::Relaxed) == 2 {
-                    panic!("one job panics");
-                }
-            })
+                assert!(first.fetch_add(1, Ordering::Relaxed) != 2, "one job panics");
+            });
         }));
         assert!(r.is_err());
         let n = AtomicUsize::new(0);

@@ -1,4 +1,4 @@
-//! AArch64 NEON kernels (NEON is part of every AArch64 processor).
+//! `AArch64` NEON kernels (NEON is part of every `AArch64` processor).
 //!
 //! The transform performs the scalar code's operations one for one, two
 //! columns per register, with no fused multiply-add; FRINTA rounds half
@@ -8,6 +8,10 @@
 #![allow(clippy::needless_range_loop)]
 
 use super::{Blk, Dsp, McSrc, check_block8, live_extent};
+#[allow(
+    clippy::wildcard_imports,
+    reason = "the intrinsics carry the instruction set's own names; a list would repeat every one the kernels use"
+)]
 use std::arch::aarch64::*;
 
 static NEON: Dsp = Dsp {
