@@ -24,7 +24,7 @@ pub(crate) struct PictureSettings {
     pub intra_vlc_format: bool,
     pub alternate_scan: bool,
     pub intra_dc_precision: u8,
-    /// The f_code of every vector component.
+    /// The `f_code` of every vector component.
     pub f_code: u8,
     /// Motion search range in whole samples.
     pub search_range: i32,
@@ -185,7 +185,7 @@ pub(crate) fn code_picture(
         _ => work(),
     }
     for bits in rows.into_inner().expect("rows").into_iter().flatten() {
-        w.append(bits);
+        w.append(&bits);
     }
 }
 
@@ -569,7 +569,7 @@ fn write_macroblock(
     }
 }
 
-/// motion_code and motion_residual for one component (the inverse of
+/// `motion_code` and `motion_residual` for one component (the inverse of
 /// 7.6.3.1).
 fn put_vector_component(
     e: &Encoders,
@@ -624,7 +624,7 @@ fn write_coefficients(
         first = false;
         run = 0;
     }
-    e.put_eob(w, table);
+    Encoders::put_eob(w, table);
 }
 
 /// The macroblock as a decoder will reconstruct it: dequantisation with
@@ -681,7 +681,7 @@ mod tests {
     use crate::tables::NON_LINEAR_QSCALE;
 
     /// Every divisor the quantiser can use (each matrix entry times each
-    /// quantiser_scale of both scales), at both ends of every quotient's
+    /// `quantiser_scale` of both scales), at both ends of every quotient's
     /// run of numerators below 2¹⁷: the multiplication is monotonic in the
     /// numerator, so agreeing at the ends is agreeing everywhere.
     #[test]

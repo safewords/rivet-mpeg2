@@ -17,6 +17,7 @@ pub enum ChromaFormat {
 impl ChromaFormat {
     /// `(SubWidthC, SubHeightC)` — how many luma samples one chroma sample
     /// covers in each direction.
+    #[must_use]
     pub fn subsampling(self) -> (u32, u32) {
         match self {
             ChromaFormat::Yuv420 => (2, 2),
@@ -26,6 +27,7 @@ impl ChromaFormat {
     }
 
     /// From `chroma_format` (1, 2 or 3; 0 is reserved).
+    #[must_use]
     pub fn from_code(code: u32) -> Option<Self> {
         Some(match code {
             1 => ChromaFormat::Yuv420,
@@ -37,6 +39,7 @@ impl ChromaFormat {
 
     /// The width and height of a chroma plane of a `width` × `height` frame
     /// (rounded up, so an odd luma size keeps its last chroma column / row).
+    #[must_use]
     pub fn chroma_size(self, width: u32, height: u32) -> (u32, u32) {
         let (sw, sh) = self.subsampling();
         (width.div_ceil(sw), height.div_ceil(sh))
@@ -71,11 +74,13 @@ pub struct Plane {
 
 impl Plane {
     /// The plane's size in bytes.
+    #[must_use]
     pub fn len(&self) -> usize {
         self.width as usize * self.height as usize
     }
 
     /// Whether the plane holds no samples.
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -89,6 +94,10 @@ impl Plane {
 /// flags; a frame coded as two field pictures comes back as one frame. The
 /// encoder reads only the size, the chroma format and the samples.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each bool is one fact about how the picture was coded, independent of the others"
+)]
 pub struct Frame {
     /// Luma width.
     pub width: u32,
@@ -129,6 +138,7 @@ pub struct Frame {
 impl Frame {
     /// A black frame (Y 16, Cb and Cr 128) of the given size and chroma
     /// format, to be filled by the caller (for the encoder).
+    #[must_use]
     pub fn new(width: u32, height: u32, chroma: ChromaFormat) -> Frame {
         let (cw, ch) = chroma.chroma_size(width, height);
         let luma = width as usize * height as usize;
@@ -170,6 +180,7 @@ impl Frame {
     }
 
     /// The samples of plane `i` (0 Y, 1 Cb, 2 Cr).
+    #[must_use]
     pub fn plane(&self, i: usize) -> &[u8] {
         let p = &self.planes[i];
         &self.data[p.offset..p.offset + p.len()]
@@ -182,6 +193,7 @@ impl Frame {
     }
 
     /// The planes concatenated: Y then Cb then Cr.
+    #[must_use]
     pub fn packed(&self) -> &[u8] {
         &self.data
     }

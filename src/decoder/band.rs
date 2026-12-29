@@ -148,6 +148,10 @@ pub(crate) fn split<'a>(
         debug_assert_eq!([l0, c0], taken);
         // The last band takes whatever is left (the planes may be taller
         // than the rows, never shorter).
+        #[allow(
+            clippy::mut_mut,
+            reason = "the closure cuts lines off the front of the caller's slice"
+        )]
         let take = |s: &mut &'a mut [u8], lines: usize, w: usize| -> &'a mut [u8] {
             let n = if last {
                 s.len()

@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 
 /// (path, frames, width, height, chroma). Frame counts are the streams'
 /// own — the number of coded frames — which their READMEs state, except
-/// where a README rounds (ntr_skipped_v3: 60 coded, "19 + 19 + 21";
-/// tcela-14: 61, "60"; mei_2stream.60f.new: 61, "60"; bits_conf_lep_11:
+/// where a README rounds (`ntr_skipped_v3`: 60 coded, "19 + 19 + 21";
+/// tcela-14: 61, "60"; `mei_2stream.60f.new`: 61, "60"; `bits_conf_lep_11`:
 /// I, P, B, "4 frames").
 #[rustfmt::skip]
 const STREAMS: &[(&str, usize, u32, u32, ChromaFormat)] = {
@@ -85,18 +85,17 @@ const STREAMS: &[(&str, usize, u32, u32, ChromaFormat)] = {
 };
 
 fn suite() -> Option<PathBuf> {
-    match std::env::var_os("MPEG2_CONFORMANCE_DIR") {
-        Some(d) => Some(PathBuf::from(d)),
-        None => {
-            assert!(
-                std::env::var_os("MPEG2_REQUIRE_CONFORMANCE").is_none(),
-                "MPEG2_REQUIRE_CONFORMANCE is set but MPEG2_CONFORMANCE_DIR is not"
-            );
-            eprintln!(
-                "conformance: MPEG2_CONFORMANCE_DIR not set; run tools/fetch-conformance.sh — NOT RUN"
-            );
-            None
-        }
+    if let Some(d) = std::env::var_os("MPEG2_CONFORMANCE_DIR") {
+        Some(PathBuf::from(d))
+    } else {
+        assert!(
+            std::env::var_os("MPEG2_REQUIRE_CONFORMANCE").is_none(),
+            "MPEG2_REQUIRE_CONFORMANCE is set but MPEG2_CONFORMANCE_DIR is not"
+        );
+        eprintln!(
+            "conformance: MPEG2_CONFORMANCE_DIR not set; run tools/fetch-conformance.sh — NOT RUN"
+        );
+        None
     }
 }
 
@@ -140,7 +139,7 @@ fn every_stream_decodes_to_its_frame_count() {
 
 /// The reconstructed macroblocks of a trace: (picture in decoding order,
 /// luma x, luma y, 16×16 luma samples). Two trace formats: tcela-17's
-/// (`mb_addr: n` … `Reconstructed:`) and nokia6_dual's (`--- X: x, Y: y ---`
+/// (`mb_addr: n` … `Reconstructed:`) and `nokia6_dual`'s (`--- X: x, Y: y ---`
 /// … `Reconstructed macroblock`).
 fn trace_macroblocks(text: &str, width: u32) -> Vec<(usize, u32, u32, Vec<u8>)> {
     let mut out = Vec::new();
@@ -223,7 +222,7 @@ fn tcela_17_matches_its_trace() {
     );
 }
 
-/// nokia6_dual: every macroblock dual-prime, in frame pictures.
+/// `nokia6_dual`: every macroblock dual-prime, in frame pictures.
 #[test]
 fn nokia6_dual_matches_its_trace() {
     let Some(dir) = suite() else { return };
@@ -236,7 +235,7 @@ fn nokia6_dual_matches_its_trace() {
 }
 
 /// chroma_dct_type-1 ships the reconstruction of a decoder that wrongly
-/// field-organises 4:2:0 chroma when dct_type is 1: the luma must match it
+/// field-organises 4:2:0 chroma when `dct_type` is 1: the luma must match it
 /// and the chroma must not.
 #[test]
 fn chroma_dct_type_is_not_applied_to_420_chroma() {
@@ -259,7 +258,7 @@ fn chroma_dct_type_is_not_applied_to_420_chroma() {
 }
 
 /// The encoder on natural pictures: the first 12 frames of tcela-7 (Mobile &
-/// Calendar, 720x480) as decoded, re-encoded at quantiser_scale_code 6 with
+/// Calendar, 720x480) as decoded, re-encoded at `quantiser_scale_code` 6 with
 /// two B-pictures between references, and decoded again.
 #[test]
 fn encoder_on_natural_pictures() {
@@ -325,9 +324,9 @@ fn frames_hash(frames: &[Frame]) -> u64 {
         eat(&f.width.to_le_bytes());
         eat(&f.height.to_le_bytes());
         eat(&[
-            f.progressive_frame as u8,
-            f.top_field_first as u8,
-            f.repeat_first_field as u8,
+            u8::from(f.progressive_frame),
+            u8::from(f.top_field_first),
+            u8::from(f.repeat_first_field),
         ]);
         eat(&f.data);
     }

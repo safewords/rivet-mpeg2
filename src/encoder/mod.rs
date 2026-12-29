@@ -8,21 +8,24 @@ use crate::bits::BitWriter;
 use crate::decoder::mc::PicBuf;
 use crate::error::{Result, config};
 use crate::frame::{ChromaFormat, Frame};
-use crate::headers::*;
+use crate::headers::{
+    FRAME_PICTURE, GopHeader, PictureCodingExtension, PictureHeader, SEQUENCE_END,
+    SequenceExtension, SequenceHeader,
+};
 use crate::tables::frame_rate_value;
 use picture::{PictureSettings, code_picture};
 
 /// How the encoder picks its quantiser.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum RateControl {
-    /// One quantiser_scale_code (1–31) for every picture: constant quality,
+    /// One `quantiser_scale_code` (1–31) for every picture: constant quality,
     /// whatever the size.
     ConstantQuantiser(u8),
     /// A target bit rate in bits per second: the quantiser of each picture
     /// is set from the bits the previous pictures of its type spent (the
     /// picture-level bit allocation of the MPEG-2 Test Model), so the
     /// average rate tracks the target over a group of pictures. No VBV
-    /// model: the stream signals variable bit rate (vbv_delay 0xFFFF).
+    /// model: the stream signals variable bit rate (`vbv_delay` 0xFFFF).
     Bitrate(u32),
 }
 
@@ -37,7 +40,7 @@ pub struct EncoderConfig {
     pub height: u32,
     /// Frame rate `(numerator, denominator)`: one of H.262 Table 6-4's
     /// (24000/1001, 24, 25, 30000/1001, 30, 50, 60000/1001, 60) or one
-    /// reachable from them with frame_rate_extension_n / _d.
+    /// reachable from them with `frame_rate_extension_n` / `_d`.
     pub frame_rate: (u32, u32),
     /// `aspect_ratio_information`: 1 square samples, 2 4:3, 3 16:9,
     /// 4 2.21:1 display aspect ratio.
@@ -48,15 +51,15 @@ pub struct EncoderConfig {
     pub b_frames: u32,
     /// The quantiser.
     pub rate_control: RateControl,
-    /// Motion search range in whole samples (sets f_code).
+    /// Motion search range in whole samples (sets `f_code`).
     pub search_range: u32,
-    /// Use Table B.15 for intra blocks (intra_vlc_format).
+    /// Use Table B.15 for intra blocks (`intra_vlc_format`).
     pub intra_vlc_format: bool,
-    /// Use the alternate scan (alternate_scan).
+    /// Use the alternate scan (`alternate_scan`).
     pub alternate_scan: bool,
-    /// Use the non-linear quantiser scale (q_scale_type).
+    /// Use the non-linear quantiser scale (`q_scale_type`).
     pub q_scale_type: bool,
-    /// intra_dc_precision: 0–2 (8 to 10 bits) in Main Profile.
+    /// `intra_dc_precision`: 0–2 (8 to 10 bits) in Main Profile.
     pub intra_dc_precision: u8,
     /// Threads coding a picture's macroblock rows (0: one per available
     /// core). They are started once, with the encoder, and kept. The stream
@@ -66,9 +69,10 @@ pub struct EncoderConfig {
 
 impl EncoderConfig {
     /// Defaults: 25 frames/s, square samples, 12-frame GOPs with two
-    /// B-pictures between references, quantiser_scale_code 4, ±32 samples
+    /// B-pictures between references, `quantiser_scale_code` 4, ±32 samples
     /// of motion search, Table B.15 for intra blocks, zigzag scan, linear
     /// quantiser scale, 8-bit intra DC, one thread per core.
+    #[must_use]
     pub fn new(width: u32, height: u32) -> EncoderConfig {
         EncoderConfig {
             width,
@@ -91,7 +95,7 @@ impl EncoderConfig {
 /// Picture-level rate control (Test Model 5's bit allocation).
 struct Rate {
     picture_bits: f64,
-    /// Complexity (bits × quantiser_scale) of the last I, P and B picture.
+    /// Complexity (bits × `quantiser_scale`) of the last I, P and B picture.
     x: [f64; 3],
     /// Bits left for the current group of pictures.
     remaining: f64,
@@ -137,6 +141,10 @@ pub struct Encoder {
 impl Encoder {
     /// An encoder for `cfg`, or [`crate::Error::Config`] if it cannot be
     /// coded.
+    ///
+    /// # Errors
+    /// [`Error::Config`](crate::Error::Config) if a setting is out of the range
+    /// H.262 or this encoder takes.
     pub fn new(cfg: EncoderConfig) -> Result<Encoder> {
         if cfg.width == 0 || cfg.height == 0 || cfg.width > 4095 || cfg.height > 2800 {
             return Err(config(format!(
@@ -216,6 +224,11 @@ impl Encoder {
 
     /// Takes the next frame (display order; 4:2:0, the configured size) and
     /// returns the bytes coded so far.
+    ///
+    /// # Errors
+    /// [`Error::Config`](crate::Error::Config) if the frame is not 4:2:0 of the
+    /// configured size, if its planes do not fit its data, or after
+    /// [`finish`](Self::finish).
     pub fn encode(&mut self, frame: &Frame) -> Result<Vec<u8>> {
         if self.finished {
             return Err(config("encode after finish"));
@@ -259,6 +272,9 @@ impl Encoder {
 
     /// Codes the frames still held (the last as a reference picture, those
     /// before it as B-pictures) and ends the sequence.
+    ///
+    /// # Errors
+    /// None at present: it always returns `Ok`.
     pub fn finish(&mut self) -> Result<Vec<u8>> {
         let mut w = BitWriter::new();
         if !self.finished {
@@ -286,7 +302,7 @@ impl Encoder {
     /// cropped to the frame size.
     #[doc(hidden)]
     pub fn take_reconstructions(&mut self) -> Vec<Frame> {
-        let mut v = self.recons.as_mut().map(std::mem::take).unwrap_or_default();
+        let mut v = self.recons.as_mut().map_or_default(std::mem::take);
         v.sort_by_key(|r| r.0);
         let (w, h) = (self.cfg.width, self.cfg.height);
         v.into_iter()
@@ -567,7 +583,7 @@ fn gcd(a: u64, b: u64) -> u64 {
     if b == 0 { a } else { gcd(b, a % b) }
 }
 
-/// The frame_rate_code and (frame_rate_extension_n, _d) for a rate.
+/// The `frame_rate_code` and (`frame_rate_extension_n`, `_d`) for a rate.
 fn find_frame_rate((n, d): (u32, u32)) -> Option<(u8, (u8, u8))> {
     if n == 0 || d == 0 {
         return None;

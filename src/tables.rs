@@ -1,14 +1,14 @@
 //! The normative tables of ITU-T H.262 (02/2000) | ISO/IEC 13818-2:2000,
 //! transcribed from the Recommendation: the variable length codes of Annex B,
 //! the scans of Figures 7-2 and 7-3, the default quantiser matrices of 6.3.11,
-//! Table 7-6 (quantiser_scale) and Table 6-4 (frame_rate_value).
+//! Table 7-6 (`quantiser_scale`) and Table 6-4 (`frame_rate_value`).
 //!
 //! Codes are written as the Recommendation prints them — strings of `0` and
 //! `1` with spaces between nibbles — so each row can be compared with the
 //! printed table by eye. The sign bit `s` of Tables B.10, B.14 and B.15 is
 //! not part of the strings; the code tables in [`crate::vlc`] add it.
 
-/// Table B.1 — macroblock_address_increment. `(code, increment)`;
+/// Table B.1 — `macroblock_address_increment`. `(code, increment)`;
 /// `macroblock_escape` is handled separately ([`MB_ESCAPE`]).
 pub(crate) const MB_ADDRESS_INCREMENT: &[(&str, u8)] = &[
     ("1", 1),
@@ -55,17 +55,17 @@ pub(crate) const MB_ESCAPE: (u32, u32) = (0b0000_0001_000, 11);
 #[allow(clippy::unusual_byte_groupings)]
 pub(crate) const MB_STUFFING: (u32, u32) = (0b0000_0001_111, 11);
 
-/// macroblock_type flag bits.
+/// `macroblock_type` flag bits.
 pub(crate) const MB_QUANT: u8 = 1 << 4;
 pub(crate) const MB_FORWARD: u8 = 1 << 3;
 pub(crate) const MB_BACKWARD: u8 = 1 << 2;
 pub(crate) const MB_PATTERN: u8 = 1 << 1;
 pub(crate) const MB_INTRA: u8 = 1;
 
-/// Table B.2 — macroblock_type in I-pictures.
+/// Table B.2 — `macroblock_type` in I-pictures.
 pub(crate) const MB_TYPE_I: &[(&str, u8)] = &[("1", MB_INTRA), ("01", MB_QUANT | MB_INTRA)];
 
-/// Table B.3 — macroblock_type in P-pictures.
+/// Table B.3 — `macroblock_type` in P-pictures.
 pub(crate) const MB_TYPE_P: &[(&str, u8)] = &[
     ("1", MB_FORWARD | MB_PATTERN),
     ("01", MB_PATTERN),
@@ -76,7 +76,7 @@ pub(crate) const MB_TYPE_P: &[(&str, u8)] = &[
     ("0000 01", MB_QUANT | MB_INTRA),
 ];
 
-/// Table B.4 — macroblock_type in B-pictures.
+/// Table B.4 — `macroblock_type` in B-pictures.
 pub(crate) const MB_TYPE_B: &[(&str, u8)] = &[
     ("10", MB_FORWARD | MB_BACKWARD),
     ("11", MB_FORWARD | MB_BACKWARD | MB_PATTERN),
@@ -91,12 +91,12 @@ pub(crate) const MB_TYPE_B: &[(&str, u8)] = &[
     ("0000 01", MB_QUANT | MB_INTRA),
 ];
 
-/// ISO/IEC 11172-2 macroblock_type in D-pictures (only `1`, intra); D-pictures
+/// ISO/IEC 11172-2 `macroblock_type` in D-pictures (only `1`, intra); D-pictures
 /// are refused, the table documents why.
 #[allow(dead_code)]
 pub(crate) const MB_TYPE_D: &[(&str, u8)] = &[("1", MB_INTRA)];
 
-/// Table B.9 — coded_block_pattern_420 → cbp. The code `0000 0000 1` (cbp 0)
+/// Table B.9 — `coded_block_pattern_420` → cbp. The code `0000 0000 1` (cbp 0)
 /// shall not be used with 4:2:0.
 pub(crate) const CODED_BLOCK_PATTERN: &[(&str, u8)] = &[
     ("111", 60),
@@ -165,7 +165,7 @@ pub(crate) const CODED_BLOCK_PATTERN: &[(&str, u8)] = &[
     ("0000 0000 1", 0),
 ];
 
-/// Table B.10 — motion_code magnitudes, without the trailing sign bit
+/// Table B.10 — `motion_code` magnitudes, without the trailing sign bit
 /// (`0` positive, `1` negative). Magnitude 0 is the single code `1`, which
 /// has no sign bit.
 pub(crate) const MOTION_CODE: &[(&str, u8)] = &[
@@ -191,7 +191,7 @@ pub(crate) const MOTION_CODE: &[(&str, u8)] = &[
 /// Table B.11 — dmvector.
 pub(crate) const DMVECTOR: &[(&str, i8)] = &[("11", -1), ("0", 0), ("10", 1)];
 
-/// Table B.12 — dct_dc_size_luminance.
+/// Table B.12 — `dct_dc_size_luminance`.
 pub(crate) const DC_SIZE_LUMA: &[(&str, u8)] = &[
     ("100", 0),
     ("00", 1),
@@ -207,7 +207,7 @@ pub(crate) const DC_SIZE_LUMA: &[(&str, u8)] = &[
     ("1111 1111 1", 11),
 ];
 
-/// Table B.13 — dct_dc_size_chrominance.
+/// Table B.13 — `dct_dc_size_chrominance`.
 pub(crate) const DC_SIZE_CHROMA: &[(&str, u8)] = &[
     ("00", 0),
     ("01", 1),
@@ -461,14 +461,14 @@ pub(crate) const DEFAULT_INTRA_MATRIX: [u8; 64] = [
 /// 6.3.11: the default non-intra quantiser matrix (all 16).
 pub(crate) const DEFAULT_NON_INTRA_MATRIX: [u8; 64] = [16; 64];
 
-/// Table 7-6, `q_scale_type` = 1 (non-linear), indexed by quantiser_scale_code
+/// Table 7-6, `q_scale_type` = 1 (non-linear), indexed by `quantiser_scale_code`
 /// (index 0 is forbidden).
 pub(crate) const NON_LINEAR_QSCALE: [u8; 32] = [
     0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 52, 56, 64,
     72, 80, 88, 96, 104, 112,
 ];
 
-/// quantiser_scale for a quantiser_scale_code (Table 7-6).
+/// `quantiser_scale` for a `quantiser_scale_code` (Table 7-6).
 #[inline]
 pub(crate) fn quantiser_scale(q_scale_type: bool, code: u8) -> i32 {
     if q_scale_type {
@@ -478,7 +478,7 @@ pub(crate) fn quantiser_scale(q_scale_type: bool, code: u8) -> i32 {
     }
 }
 
-/// Table 6-4: frame_rate_value as a fraction, by frame_rate_code (1..=8).
+/// Table 6-4: `frame_rate_value` as a fraction, by `frame_rate_code` (1..=8).
 pub(crate) fn frame_rate_value(code: u8) -> Option<(u32, u32)> {
     Some(match code {
         1 => (24000, 1001),
@@ -617,11 +617,11 @@ mod tests {
         }
     }
 
-    fn check_dct(table: Vec<(u32, u32, u8, u8)>, eob: &str) {
+    fn check_dct(table: &[(u32, u32, u8, u8)], eob: &str) {
         // 111 run/level pairs, each once.
         assert_eq!(table.len(), 111);
         let mut pairs: Vec<_> = table.iter().map(|r| (r.2, r.3)).collect();
-        pairs.sort();
+        pairs.sort_unstable();
         pairs.dedup();
         assert_eq!(pairs.len(), 111);
         let mut codes: Vec<_> = table.iter().map(|r| (r.0, r.1)).collect();
@@ -642,7 +642,7 @@ mod tests {
                 (c, n, r.1, r.2)
             })
             .collect();
-        check_dct(t, EOB_ZERO);
+        check_dct(&t, EOB_ZERO);
     }
 
     #[test]
@@ -664,12 +664,12 @@ mod tests {
         let k: u64 = codes.iter().map(|&(_, n)| 1u64 << (24 - n)).sum();
         assert_eq!(k + (1 << 12) + 6 * (1 << 12) + 4 * (1 << 11), 1 << 24);
         let mut pairs: Vec<_> = t.iter().map(|r| (r.2, r.3)).collect();
-        pairs.sort();
+        pairs.sort_unstable();
         pairs.dedup();
         assert_eq!(pairs.len(), 111);
         // Both tables code the same run/level pairs.
         let mut zero: Vec<_> = dct_table_zero().map(|r| (r.1, r.2)).collect();
-        zero.sort();
+        zero.sort_unstable();
         assert_eq!(zero, pairs);
     }
 

@@ -72,9 +72,9 @@ pub(crate) struct Decoders {
     pub(crate) dct: [Vlc; 2],
 }
 
-/// Value of macroblock_escape in the address-increment decoder.
+/// Value of `macroblock_escape` in the address-increment decoder.
 pub(crate) const MB_ESCAPE: i16 = 100;
-/// Value of MPEG-1 macroblock_stuffing in the address-increment decoder.
+/// Value of MPEG-1 `macroblock_stuffing` in the address-increment decoder.
 pub(crate) const MB_STUFFING: i16 = 101;
 
 pub(crate) fn decoders() -> &'static Decoders {
@@ -148,7 +148,7 @@ type DctCodes = [[[(u32, u32); 41]; 32]; 2];
 pub(crate) struct Encoders {
     /// Index = increment − 1 (1..=33).
     mb_address_increment: [(u32, u32); 33],
-    /// By macroblock_type flag byte, per picture type I, P, B.
+    /// By `macroblock_type` flag byte, per picture type I, P, B.
     mb_type: [[(u32, u32); 32]; 3],
     cbp: [(u32, u32); 64],
     /// By magnitude 0..=16, without the sign bit.
@@ -167,6 +167,10 @@ pub(crate) fn encoders() -> &'static Encoders {
             cbp: [(0, 0); 64],
             motion_code: [(0, 0); 17],
             dc_size: [[(0, 0); 12]; 2],
+            #[allow(
+                clippy::large_stack_arrays,
+                reason = "21 KB, built once per process on the first use of an encoder"
+            )]
             dct: Box::new([[[(0, 0); 41]; 32]; 2]),
         };
         for &(s, v) in tables::MB_ADDRESS_INCREMENT {
@@ -176,7 +180,7 @@ pub(crate) fn encoders() -> &'static Encoders {
             .iter()
             .enumerate()
         {
-            for &(s, v) in t.iter() {
+            for &(s, v) in *t {
                 e.mb_type[i][v as usize] = parse_code(s);
             }
         }
@@ -190,7 +194,7 @@ pub(crate) fn encoders() -> &'static Encoders {
             .iter()
             .enumerate()
         {
-            for &(s, v) in t.iter() {
+            for &(s, v) in *t {
                 e.dc_size[i][v as usize] = parse_code(s);
             }
         }
@@ -205,7 +209,7 @@ pub(crate) fn encoders() -> &'static Encoders {
 }
 
 impl Encoders {
-    /// Writes a macroblock_address_increment (≥ 1), with escapes.
+    /// Writes a `macroblock_address_increment` (≥ 1), with escapes.
     pub(crate) fn put_mb_address_increment(&self, w: &mut BitWriter, mut inc: u32) {
         while inc > 33 {
             w.put(tables::MB_ESCAPE.1, tables::MB_ESCAPE.0);
@@ -215,7 +219,7 @@ impl Encoders {
         w.put(n, c);
     }
 
-    /// Writes macroblock_type; `pic` 0 I, 1 P, 2 B.
+    /// Writes `macroblock_type`; `pic` 0 I, 1 P, 2 B.
     pub(crate) fn put_mb_type(&self, w: &mut BitWriter, pic: usize, flags: u8) {
         let (c, n) = self.mb_type[pic][flags as usize];
         debug_assert!(
@@ -230,7 +234,7 @@ impl Encoders {
         w.put(n, c);
     }
 
-    /// Writes a motion_code (−16..=16).
+    /// Writes a `motion_code` (−16..=16).
     pub(crate) fn put_motion_code(&self, w: &mut BitWriter, code: i32) {
         let (c, n) = self.motion_code[code.unsigned_abs() as usize];
         w.put(n, c);
@@ -239,7 +243,7 @@ impl Encoders {
         }
     }
 
-    /// Writes dct_dc_size and dct_dc_differential for a DC difference.
+    /// Writes `dct_dc_size` and `dct_dc_differential` for a DC difference.
     pub(crate) fn put_dc(&self, w: &mut BitWriter, chroma: bool, diff: i32) {
         let size = 32 - diff.unsigned_abs().leading_zeros();
         let (c, n) = self.dc_size[usize::from(chroma)][size as usize];
@@ -300,7 +304,7 @@ impl Encoders {
     }
 
     /// Writes the end-of-block code of a table.
-    pub(crate) fn put_eob(&self, w: &mut BitWriter, table: usize) {
+    pub(crate) fn put_eob(w: &mut BitWriter, table: usize) {
         if table == 0 {
             w.put(2, 0b10);
         } else {

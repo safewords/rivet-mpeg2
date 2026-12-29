@@ -14,7 +14,7 @@
 //!
 //! The rung is picked once: the widest the processor has (x86-64: SSE2,
 //! which every x86-64 processor has, then AVX2, then AVX-512F for the
-//! transforms; AArch64: NEON). `MPEG2_FORCE_SCALAR=1` in the environment
+//! transforms; `AArch64`: NEON). `MPEG2_FORCE_SCALAR=1` in the environment
 //! forces the scalar code (CI runs the test suite both ways).
 
 use std::sync::OnceLock;
@@ -486,7 +486,9 @@ mod tests {
                 } else {
                     (-2048, 2047)
                 };
-                res.iter_mut().for_each(|c| *c = r.range(lo, hi));
+                for c in &mut res {
+                    *c = r.range(lo, hi);
+                }
                 let stride = 8 * r.range(1, 4) as usize;
                 let init: Vec<u8> = (0..stride * 8 + 8)
                     .map(|_| (r.next() & 255) as u8)

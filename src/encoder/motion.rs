@@ -107,7 +107,7 @@ pub(crate) fn predict_luma(
 }
 
 /// The best half-sample vector for the macroblock at (`x`, `y`) within
-/// ±`range` whole samples (and within `[low, high]` half samples, the f_code
+/// ±`range` whole samples (and within `[low, high]` half samples, the `f_code`
 /// limit), keeping the whole prediction inside the reference picture.
 /// `candidates` are starting points in half samples. Returns the vector and
 /// its SAD.

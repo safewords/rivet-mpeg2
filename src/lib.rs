@@ -41,7 +41,7 @@
 //!
 //! The sample processing — the 8×8 transforms, motion compensation, residual
 //! addition, the encoder's SAD — runs on SIMD kernels picked at run time
-//! (SSE2, AVX2, AVX-512 on x86-64; NEON on AArch64; [`simd_rung`] names
+//! (SSE2, AVX2, AVX-512 on x86-64; NEON on `AArch64`; [`simd_rung`] names
 //! the one in use, `MPEG2_FORCE_SCALAR=1` forces the scalar code). Each
 //! returns exactly what the scalar code returns, the double-precision IDCT
 //! included, so output never depends on the processor. The decoder decodes a
@@ -81,9 +81,10 @@ pub use error::{Error, Result};
 pub use frame::{ChromaFormat, Frame, PictureType, Plane};
 
 /// The SIMD rung the sample-processing kernels run on: `"avx512"`,
-/// `"avx2"` or `"sse2"` on x86-64, `"neon"` on AArch64, else `"scalar"`
+/// `"avx2"` or `"sse2"` on x86-64, `"neon"` on `AArch64`, else `"scalar"`
 /// (also under `MPEG2_FORCE_SCALAR=1`). Output does not depend on it: every
 /// rung computes exactly what the scalar code computes.
+#[must_use]
 pub fn simd_rung() -> &'static str {
     dsp::active_rung()
 }
@@ -102,6 +103,7 @@ pub mod __bench {
     }
 
     /// The rungs this processor runs, scalar first.
+    #[must_use]
     pub fn rungs() -> Vec<&'static str> {
         dsp::rungs().iter().map(|d| d.name).collect()
     }
@@ -122,6 +124,7 @@ pub mod __bench {
     }
 
     /// The forward DCT of each block; returns a checksum.
+    #[must_use]
     pub fn fdct(name: &str, blocks: &[[i32; 64]]) -> i64 {
         let d = rung(name);
         let bt = crate::idct::basis_t();
@@ -180,6 +183,7 @@ pub mod __bench {
 
     /// The 16x16 SAD of `a` at offset 0 against `b` at each offset (both
     /// strides `stride`); returns their sum.
+    #[must_use]
     pub fn sad16(name: &str, a: &[u8], b: &[u8], stride: usize, offs: &[usize]) -> u64 {
         let d = rung(name);
         let a = dsp::Blk {

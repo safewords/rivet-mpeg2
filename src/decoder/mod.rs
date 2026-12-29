@@ -8,7 +8,13 @@ pub(crate) mod slice;
 use crate::bits::BitReader;
 use crate::error::{Error, Result, invalid, unsupported};
 use crate::frame::{ChromaFormat, Frame, PictureType, Plane};
-use crate::headers::*;
+use crate::headers::{
+    BOTTOM_FIELD, EXT_PICTURE_CODING, EXT_QUANT_MATRIX, EXT_SEQUENCE, EXT_SEQUENCE_DISPLAY,
+    EXT_SEQUENCE_SCALABLE, EXTENSION, FRAME_PICTURE, GROUP_START, GopHeader, PICTURE_START,
+    PictureCodingExtension, PictureHeader, QuantMatrixExtension, SEQUENCE_END, SEQUENCE_ERROR,
+    SEQUENCE_HEADER, SLICE_MAX, SLICE_MIN, SequenceDisplayExtension, SequenceExtension,
+    SequenceHeader, USER_DATA,
+};
 use crate::pool::{self, Pool};
 use crate::tables::{DEFAULT_INTRA_MATRIX, DEFAULT_NON_INTRA_MATRIX, frame_rate_value};
 use mc::PicBuf;
@@ -30,10 +36,10 @@ pub struct SequenceInfo {
     /// Chroma sampling.
     pub chroma: ChromaFormat,
     /// The frame rate as a fraction `(numerator, denominator)` (Table 6-4 with
-    /// frame_rate_extension_n / _d), or `None` for a reserved code.
+    /// `frame_rate_extension_n` / `_d`), or `None` for a reserved code.
     pub frame_rate: Option<(u32, u32)>,
     /// `aspect_ratio_information` (Table 6-3 for MPEG-2: 1 square samples,
-    /// 2 4:3, 3 16:9, 4 2.21:1 display; for MPEG-1, pel_aspect_ratio).
+    /// 2 4:3, 3 16:9, 4 2.21:1 display; for MPEG-1, `pel_aspect_ratio`).
     pub aspect_ratio_information: u8,
     /// `bit_rate` in bits per second (the 400 bit/s units multiplied out);
     /// 0x3FFFF units — "variable" in MPEG-1 — come back as they are.
@@ -70,6 +76,10 @@ enum Level {
 
 /// Display metadata a decoded frame carries until it is output.
 #[derive(Clone, Copy)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each bool is one fact about how the picture was coded, independent of the others"
+)]
 struct Meta {
     picture_type: PictureType,
     temporal_reference: u16,
@@ -167,6 +177,7 @@ impl Default for Decoder {
 
 impl Decoder {
     /// A decoder waiting for a sequence header.
+    #[must_use]
     pub fn new() -> Decoder {
         Decoder {
             input: Vec::new(),
@@ -207,6 +218,7 @@ impl Decoder {
     }
 
     /// The thread setting ([`set_threads`](Self::set_threads)).
+    #[must_use]
     pub fn threads(&self) -> usize {
         self.threads
     }
@@ -223,6 +235,7 @@ impl Decoder {
 
     /// The active sequence's parameters, once a sequence header has been
     /// decoded.
+    #[must_use]
     pub fn sequence(&self) -> Option<&SequenceInfo> {
         self.seq.as_ref().map(|s| &s.info)
     }
@@ -237,6 +250,11 @@ impl Decoder {
     /// call, and the units after it are decoded by the next call (to
     /// `decode`, or to [`flush`](Self::flush)). A damaged slice leaves the
     /// macroblocks it did not reach as they were in the picture buffer.
+    ///
+    /// # Errors
+    /// [`Error::Invalid`](crate::Error::Invalid) if a unit is damaged or out of
+    /// place; [`Error::Unsupported`](crate::Error::Unsupported) if it needs a
+    /// feature this crate does not implement.
     pub fn decode(&mut self, data: &[u8]) -> Result<Vec<Frame>> {
         self.input.extend_from_slice(data);
         self.run_units(false)?;
@@ -248,6 +266,9 @@ impl Decoder {
     ///
     /// Every buffered unit is decoded; if one fails, the first error is
     /// returned and the frames stay queued for the next call.
+    ///
+    /// # Errors
+    /// As [`decode`](Self::decode).
     pub fn flush(&mut self) -> Result<Vec<Frame>> {
         let result = self.run_units(true);
         self.input.clear();
@@ -376,6 +397,10 @@ impl Decoder {
                 self.level = Level::None;
             }
             USER_DATA | SEQUENCE_ERROR => {}
+            #[allow(
+                clippy::match_same_arms,
+                reason = "the known codes that need nothing are told from the unknown ones"
+            )]
             _ => {} // reserved and system start codes: ignored
         }
         Ok(())
